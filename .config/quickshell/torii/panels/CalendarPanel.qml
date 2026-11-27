@@ -187,10 +187,18 @@ Item {
         Repeater {
             model: root.selEvents.slice(0, 5)
             Row {
+                id: eventRow
+                width: parent.width
                 spacing: 10
                 Rectangle { visible: index === root.evSel; width: 3; height: 14; radius: 1.5; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                Label { width: 48; text: modelData.allDay ? "all day" : modelData.start; color: Theme.accent; font.pixelSize: Config.font.size - 1 }
-                Label { width: parent.parent.width - 74; text: modelData.title; elide: Text.ElideRight; font.pixelSize: Config.font.size - 1 }
+                Label {
+                    id: eventTime
+                    width: Math.max(48, implicitWidth)
+                    text: modelData.allDay ? "all day" : modelData.start + (modelData.end ? "-" + modelData.end : "")
+                    color: Theme.accent
+                    font.pixelSize: Config.font.size - 1
+                }
+                Label { width: eventRow.width - eventTime.width - eventRow.spacing - (index === root.evSel ? 13 : 0); text: modelData.title; elide: Text.ElideRight; font.pixelSize: Config.font.size - 1 }
             }
         }
         Item {

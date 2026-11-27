@@ -181,7 +181,7 @@ def month(ym):
                 if not lo <= day < hi:
                     continue
                 end = ""
-                if not allday:
+                if not allday and ("dtend" in ev or "duration" in ev):
                     end = fmt(datetime.combine(d, start.time()) + length)
                 days.setdefault(day.isoformat(), []).append({
                     "title": ev.get("title", "(no title)"), "start": "" if allday else fmt(start), "end": end,
