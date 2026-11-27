@@ -35,7 +35,8 @@ iw
 nodejs
 npm
 unzip
-dotnet-runtime
+# C# language server needs MSBuild from the SDK, not only the runtime
+dotnet-sdk
 rsync
 cifs-utils
 ntfs-3g

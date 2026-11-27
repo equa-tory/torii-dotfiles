@@ -164,6 +164,25 @@ require("lazy").setup({
       vim.lsp.config("*", {
         capabilities = require("blink.cmp").get_lsp_capabilities(),
       })
+      -- Unity and ordinary C# projects share this configuration. Unity-generated
+      -- solution/project files supply UnityEngine references and project scripts.
+      vim.lsp.config("omnisharp", {
+        cmd = function(dispatchers, config)
+          return vim.lsp.rpc.start({
+            vim.fn.exepath("OmniSharp"), "--languageserver", "--hostPID",
+            tostring(vim.fn.getpid()), "-z", "--encoding", "utf-8",
+            "DotNet:enablePackageRestore=false", "-s", config.root_dir,
+          }, dispatchers, { cwd = config.root_dir })
+        end,
+        settings = {
+          RoslynExtensionsOptions = {
+            EnableImportCompletion = true,
+            EnableAnalyzersSupport = true,
+            AnalyzeOpenDocumentsOnly = true,
+          },
+          FormattingOptions = { EnableEditorConfigSupport = true },
+        },
+      })
       require("mason-lspconfig").setup({
         ensure_installed = {
           "pyright",   -- python
@@ -186,8 +205,13 @@ require("lazy").setup({
     dependencies = { "rafamadriz/friendly-snippets" },
     opts = {
       keymap = { preset = "super-tab" },
-      completion = { documentation = { auto_show = true } },
-      signature = { enabled = true },
+      completion = { documentation = {
+        auto_show = true,
+        -- Blink 1.x's doc highlighter hits a Tree-sitter API error on Nvim 0.12.
+        -- Keep documentation visible without that optional highlighting.
+        treesitter_highlighting = false,
+      } },
+      signature = { enabled = true, window = { treesitter_highlighting = false } },
     },
   },
   { "windwp/nvim-autopairs", event = "InsertEnter", opts = {} },
