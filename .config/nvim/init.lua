@@ -26,6 +26,9 @@ o.splitbelow = true
 
 -- Shortcuts
 local o = vim.keymap
+-- Keep the visual selection for repeated indentation; Esc leaves it normally.
+o.set("x", ">", ">gv", { desc = "Indent selection and keep selected" })
+o.set("x", "<", "<gv", { desc = "Unindent selection and keep selected" })
 o.set("n", "<C-_>", "gcc", { remap = true, desc = "Comment line" })
 o.set("x", "<C-_>", "gc", { remap = true, desc = "Comment selection" })
 o.set("n", "<C-/>", "gcc", { remap = true, desc = "Comment line" })
