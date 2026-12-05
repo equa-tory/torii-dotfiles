@@ -13,8 +13,12 @@ Section {
 
     // keep the delegates (and their hover/busy state) stable: only rebuild when the set or order changes
     property var shown: []
-    readonly property string signature: Bt.devices.map(d => d.address + d.paired + d.connected).join("|")
-    onSignatureChanged: shown = Bt.devices
+    readonly property string signature: Bt.devices.map(d => d.address + d.paired + d.bonded + d.connected + d.name + d.icon).join("|")
+    onSignatureChanged: {
+        const address = shown[sel] ? shown[sel].address : "";
+        shown = Bt.devices;
+        sel = address ? shown.findIndex(d => d.address === address) : -1;
+    }
     Component.onCompleted: shown = Bt.devices
 
     // keyboard (the control panel forwards the keys): sel = the highlighted device
@@ -58,6 +62,7 @@ Section {
     }
 
     Flickable {
+        id: deviceScroll
         visible: Bt.powered
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(list.implicitHeight, 152)
@@ -65,12 +70,24 @@ Section {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
+        Connections {
+            target: root
+            function onSelChanged() {
+                const row = deviceRows.itemAt(root.sel);
+                if (!row) return;
+                if (row.y < deviceScroll.contentY) deviceScroll.contentY = row.y;
+                else if (row.y + row.height > deviceScroll.contentY + deviceScroll.height)
+                    deviceScroll.contentY = row.y + row.height - deviceScroll.height;
+            }
+        }
+
         ColumnLayout {
             id: list
             width: parent.width
             spacing: 2
 
             Repeater {
+                id: deviceRows
                 model: root.shown
                 delegate: ListRow {
                     id: row

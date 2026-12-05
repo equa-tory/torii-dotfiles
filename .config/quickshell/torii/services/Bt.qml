@@ -46,12 +46,24 @@ Singleton {
     }
     function charging(d) { const a = appleBattery[d.address]; return !!(a && a.charging); }
 
-    function rank(d) { return d.connected ? 0 : d.paired ? 1 : 2; }
+    function rank(d) {
+        if (d.connected) return 0;
+        if (d.paired || d.bonded) return 1;
+        if (/headphone|headset|speaker/.test(d.icon || "")) return 2;
+        const name = (d.name || "").trim();
+        return !name || name.replace(/[:-]/g, "").toUpperCase() === d.address.replace(/[:-]/g, "").toUpperCase()
+                || /^[\d\s:._-]+$/.test(name) ? 4 : 3;
+    }
 
     readonly property var devices: {
         let list = mock ? mockDevices.filter(d => d.paired || d.found)
                         : (adapter ? adapter.devices.values.filter(d => d.paired || d.bonded || d.name.length > 0) : []);
-        return list.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+        // Read every device's sorting properties before sorting, so a change to any
+        // device (including a new name after discovery) updates the QML binding.
+        return list.map(d => ({ device: d, rank: rank(d), name: d.name || d.address }))
+                   .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)
+                         || a.device.address.localeCompare(b.device.address))
+                   .map(entry => entry.device);
     }
 
     function setPowered(on) {
