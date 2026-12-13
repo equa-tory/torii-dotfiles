@@ -76,17 +76,22 @@ port() { $SUDO lsof -i :"$1"; }
 
 # Find the local xray HTTP proxy (ports vary by host/config).
 _xray_proxy_url() {
-  local p fd
-  zmodload zsh/net/tcp 2>/dev/null || { print -u2 "cannot load zsh TCP support to check xray proxy"; return 1; }
-  for p in 10808 1080; do
-    if ztcp 127.0.0.1 $p 2>/dev/null; then
-      fd=$REPLY
-      ztcp -c $fd 2>/dev/null
-      REPLY="http://127.0.0.1:$p"
+  local p proxy configured
+  configured=$(python3 -c 'import json, os, pathlib
+base = pathlib.Path(os.environ.get("WAYBRIDGE_HOME", pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home()/".local/share"))/"waybridge"))
+try:
+    port = int(json.loads((base/"state.json").read_text(encoding="utf-8"))["http"])
+    if 1 <= port <= 65535: print(port)
+except (OSError, ValueError, KeyError, TypeError): pass' 2>/dev/null)
+  for p in $configured 1081 2081 10808 1080; do
+    proxy="http://127.0.0.1:$p"
+    if curl --silent --head --max-time 5 --noproxy '' \
+      --proxy "$proxy" https://registry.npmjs.org/ >/dev/null 2>&1; then
+      REPLY="$proxy"
       return 0
     fi
   done
-  print -u2 "xray proxy unavailable: neither 127.0.0.1:10808 nor 127.0.0.1:1080 is accepting connections"
+  print -u2 "xray proxy unavailable: checked the configured Waybridge HTTP port and common local ports"
   return 1
 }
 
@@ -145,7 +150,7 @@ codex-update() {
   printf 'Updating Codex (npm download progress follows)...\n'
   "${elevate[@]}" env HTTPS_PROXY="$proxy" HTTP_PROXY="$proxy" https_proxy="$proxy" http_proxy="$proxy" \
     NO_PROXY="" no_proxy="" npm install -g "@openai/codex@$latest" --prefix="$prefix" \
-    --registry=https://registry.npmjs.org --proxy="$proxy" --https-proxy="$proxy" \
+    --registry=https://registry.npmjs.org --@openai:registry=https://registry.npmjs.org/ --proxy="$proxy" --https-proxy="$proxy" \
     --fetch-retries=0 \
     --fetch-timeout=60000 --no-audit --no-fund --loglevel=http "$@"
 }
